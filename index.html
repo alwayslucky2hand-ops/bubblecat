@@ -2771,9 +2771,12 @@
           currentUserRole = savedRole;
           document.getElementById('login-overlay').style.display = 'none';
 
-          if(currentUserRole === 'boss') {
+          if(currentUserRole === 'boss' || currentUserRole === 'assistant') {
             document.body.classList.add('has-mobile-nav');
             document.getElementById('tab-navbar').style.display = 'flex';
+            document.getElementById('warroom-chat-title').innerText = currentUserRole === 'assistant'
+              ? '助理戰情室 - 麥肯錫高階戰略顧問'
+              : '老闆戰情室 - 麥肯錫高階戰略顧問';
             switchTab('admin');
             fetchDataBundle(false);
             loadWarRoomHistory();
@@ -3038,11 +3041,11 @@
     
     if (hasMultimedia) {
       const cleanedText = rawStr
-        .replace(/\[系統通知：[^\]]*\][\s\S]*?(?=【老闆文字訊息】|$)/g, '')
-        .replace(/【老闆上傳之檔案】：[^\n]*/g, '')
-        .replace(/【老闆上傳之檔案解析】：[\s\S]*?(?=【老闆文字訊息】|$)/g, '')
-        .replace(/\[老闆上傳之檔案解析\]：[\s\S]*?(?=【老闆文字訊息】|$)/g, '')
-        .replace(/【老闆文字訊息】：\s*/g, '')
+        .replace(/\[系統通知：[^\]]*\][\s\S]*?(?=【(?:老闆|助理)文字訊息】|$)/g, '')
+        .replace(/【(?:老闆|助理)上傳之檔案】：[^\n]*/g, '')
+        .replace(/【(?:老闆|助理)上傳之檔案解析】：[\s\S]*?(?=【(?:老闆|助理)文字訊息】|$)/g, '')
+        .replace(/\[(?:老闆|助理)上傳之檔案解析\]：[\s\S]*?(?=【(?:老闆|助理)文字訊息】|$)/g, '')
+        .replace(/【(?:老闆|助理)文字訊息】：\s*/g, '')
         .replace(/https?:\/\/[^\s<>"']+/g, '')
         .trim();
       return (cleanedText ? stripMarkdown(cleanedText) + '<br>' : '') + mediaHtml;
@@ -3317,9 +3320,12 @@
 
       document.getElementById('login-overlay').style.display = 'none';
 
-      if(currentUserRole === 'boss') {
+      if(currentUserRole === 'boss' || currentUserRole === 'assistant') {
         document.body.classList.add('has-mobile-nav');
         document.getElementById('tab-navbar').style.display = 'flex';
+        document.getElementById('warroom-chat-title').innerText = currentUserRole === 'assistant'
+          ? '助理戰情室 - 麥肯錫高階戰略顧問'
+          : '老闆戰情室 - 麥肯錫高階戰略顧問';
         switchTab('admin');
         fetchDataBundle(false);
         loadWarRoomHistory();
@@ -3400,7 +3406,7 @@
 }
 
 function loadWarRoomHistory() {
-  requestBackend({ action: 'get_warroom_history' })
+  requestBackend({ action: 'get_warroom_history', role: currentUserRole, email: currentUserEmail })
   .then(history => {
     const msgContainer = document.getElementById('warroom-chat-messages');
     msgContainer.innerHTML = '';
@@ -6034,7 +6040,7 @@ let crmCache = { clients: [], summary: {} };
         msgContainer.appendChild(repWrapper);
        
         clientScrollToBottom();
-        if(currentUserRole === 'boss') fetchDataBundle(true);
+        if(currentUserRole === 'boss' || currentUserRole === 'assistant') fetchDataBundle(true);
     })
     .catch(err => {
         clientPendingCount--;
@@ -6054,7 +6060,7 @@ let crmCache = { clients: [], summary: {} };
   }
 
 
-  // 老闆戰情室邏輯
+  // 戰情室邏輯（支援老闆與助理分流寫入各自工作表）
   function handleWarRoomKeyPress(event) {
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter" && !event.shiftKey) {
@@ -6108,9 +6114,12 @@ let crmCache = { clients: [], summary: {} };
     warRoomScrollToBottom();
 
 
+    const actorTag = currentUserRole === 'assistant' ? '助理' : '老闆';
     const payload = {
       action: 'war_room_chat',
-      userMessage: text || `[老闆傳送了圖片/檔案：${pendingFileObj.fileName}]`,
+      role: currentUserRole,
+      email: currentUserEmail,
+      userMessage: text || `[${actorTag}傳送了圖片/檔案：${pendingFileObj.fileName}]`,
       fileObj: pendingFileObj
     };
 
